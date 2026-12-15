@@ -44,3 +44,7 @@ Windows 10/11 x64向け。`RAID-NOTE-*-Setup.exe` を実行してください。
 同梱ツールのライセンスとソース参照先は、配布物の `THIRD-PARTY-NOTICES.md` と `Tools/SOURCES.md`、`Tools` 内のライセンス原文に記載しています。
 
 このリポジトリはアプリ配布専用です。個人のTL・保存データ・元のExcelは含みません。
+
+## Discord通知
+
+リリースの公開・本文やタイトルの更新をDiscordへ通知できます。[初回設定と動作確認](docs/discord-release.md)を参照してください。
