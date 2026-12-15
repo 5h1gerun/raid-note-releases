@@ -95,6 +95,17 @@ class NotificationTests(unittest.TestCase):
         self.assertIn("日本語", json.dumps(payload, ensure_ascii=False))
         self.assertNotIn("components", payload)
 
+    def test_markdown_headings_use_standard_body_size(self):
+        data = event()
+        data["release"]["body"] = "# RAID NOTE 1.1.1\n\n## 表示改善\n- アイコンを併記\n### 修正内容\n本文"
+        description = notify.build_payload(data, REPO)["embeds"][0]["description"]
+        self.assertEqual(description, "RAID NOTE 1.1.1 表示改善 - アイコンを併記 修正内容 本文")
+        self.assertFalse(description.startswith("#"))
+
+    def test_hashes_in_normal_text_are_preserved(self):
+        data = event(); data["release"]["body"] = "Issue #123 を修正。C#も利用します。"
+        self.assertEqual(notify.build_payload(data, REPO)["embeds"][0]["description"], data["release"]["body"])
+
     def test_asset_field_limit(self):
         data = event()
         for asset in data["release"]["assets"]:

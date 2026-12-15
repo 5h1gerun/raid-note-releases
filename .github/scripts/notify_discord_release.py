@@ -48,7 +48,10 @@ def build_payload(event, repository):
     prefix, color = ("✏️ 更新", 15844367) if action == "edited" else (
         ("🧪 プレリリース", 10181046) if prerelease else ("🚀 公開", 3066993))
     name = release.get("name") or release["tag_name"]
-    body = " ".join(str(release.get("body") or "").split())
+    # A flattened '# heading' makes the entire excerpt a large Discord heading.
+    # Strip heading markers before joining lines so descriptions use the default size.
+    plain_body = re.sub(r"(?m)^[ \t]*#{1,6}[ \t]+", "", str(release.get("body") or ""))
+    body = " ".join(plain_body.split())
     embed = {
         "title": clip(f"{prefix}: {name}", 256),
         "url": release["html_url"],
