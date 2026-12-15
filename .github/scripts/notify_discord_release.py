@@ -41,6 +41,38 @@ def should_notify(event):
     return True
 
 
+def format_description(body, name, tag, url):
+    lines, bullets, shortened = [], 0, False
+    more = f"[続きはリリースページへ]({url})"
+    limit = 1000 - len(more) - 2
+    for raw in str(body or "").splitlines():
+        line = raw.strip()
+        if not line:
+            if lines and lines[-1]:
+                lines.append("")
+            continue
+        heading = re.match(r"^#{1,6}\s+(.+?)\s*#*\s*$", line)
+        if heading:
+            text = heading.group(1)
+            if text in (name, tag):
+                continue
+            line = text  # Normal font size; keep section headings on their own line.
+        if re.match(r"^[-*+]\s+", line):
+            if bullets >= 6:
+                shortened = True
+                break
+            bullets += 1
+            line = "• " + re.sub(r"^[-*+]\s+", "", line)
+        if len("\n".join(lines + [line])) > limit:
+            shortened = True
+            break
+        lines.append(line)
+    description = "\n".join(lines).strip()
+    if shortened:
+        description = (description + "\n\n" + more).lstrip()
+    return description
+
+
 def build_payload(event, repository):
     release = event["release"]
     action = event["action"]
@@ -48,14 +80,11 @@ def build_payload(event, repository):
     prefix, color = ("✏️ 更新", 15844367) if action == "edited" else (
         ("🧪 プレリリース", 10181046) if prerelease else ("🚀 公開", 3066993))
     name = release.get("name") or release["tag_name"]
-    # A flattened '# heading' makes the entire excerpt a large Discord heading.
-    # Strip heading markers before joining lines so descriptions use the default size.
-    plain_body = re.sub(r"(?m)^[ \t]*#{1,6}[ \t]+", "", str(release.get("body") or ""))
-    body = " ".join(plain_body.split())
+    body = format_description(release.get("body"), name, release["tag_name"], release["html_url"])
     embed = {
         "title": clip(f"{prefix}: {name}", 256),
         "url": release["html_url"],
-        "description": clip(body, 380) or f"{repository} のリリースです",
+        "description": body or f"{repository} のリリースです",
         "color": color,
         "author": {"name": repository, "icon_url": GITHUB_ICON},
         "fields": [
